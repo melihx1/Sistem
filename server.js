@@ -32,6 +32,11 @@ const DEFAULT_CONFIG = {
   vipDurationSec: 5,
   vipTitle: 'VIP DESTEKÇİ',
   vipText: 'ile yayını ateşledi!',
+  // Geri sayım sayacı (subathon)
+  timerEnabled: false,
+  timerStartMinutes: 120,          // sayaç kaç dakikadan başlasın (panelde saat + dakika)
+  timerSecPerCoin: 10,             // her 1 jeton kaç saniye eklesin
+  timerTitle: 'YAYIN SAYACI',
 };
 
 const THEMES = ['klasik', 'gece', 'neon', 'pembe', 'altin', 'orman', 'gunbatimi', 'okyanus'];
@@ -45,6 +50,9 @@ const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, nu
 // ---------- Yayın durumu ----------
 const EMPTY_STATE = { totalCoins: 0, leaders: {}, followers: 0, shares: 0, likes: 0, viewers: 0 };
 let state = readJson(STATE_FILE, EMPTY_STATE);
+// Sayaç: çalışırken bitiş zamanı (endsAt), dururken kalan süre (remainingMs) saklanır
+const freshTimer = () => ({ running: false, endsAt: 0, remainingMs: config.timerStartMinutes * 60000, addedSec: 0 });
+if (!state.timer) state.timer = freshTimer();
 let saveTimer = null;
 const saveState = () => {
   clearTimeout(saveTimer);
@@ -53,9 +61,9 @@ const saveState = () => {
 
 let status = { connected: false, message: 'Bağlı değil', roomId: null };
 let giftTimes = [];          // HYPE için hediye zamanları
-const streaks = new Map();
+const streaks = new Map();   // devam eden kombo hediyeler: key -> sayılan adet
 const vipFired = new Set();  // kombo başına bir kez VIP popup
-let lastGift = null;          // overlay yenilenince son hediye kartı geri gelsin   // devam eden kombo hediyeler: key -> sayılan adet
+let lastGift = null;         // overlay yenilenince son hediye kartı geri gelsin
 
 // ---------- Yardımcılar ----------
 const pickImg = (img) => img?.urlList?.[0] || img?.url_list?.[0] || img?.url || '';
@@ -81,6 +89,33 @@ function hype() {
   return giftTimes.length;
 }
 
+// ---------- Sayaç ----------
+const timerRemaining = () => {
+  const t = state.timer;
+  return Math.max(0, t.running ? t.endsAt - Date.now() : t.remainingMs);
+};
+function timerSet(ms) {
+  ms = Math.max(0, ms);
+  const t = state.timer;
+  if (t.running) t.endsAt = Date.now() + ms; else t.remainingMs = ms;
+}
+function timerAddSeconds(sec, user) {
+  if (!config.timerEnabled || sec === 0) return;
+  const left = timerRemaining();
+  if (left <= 0 && sec > 0) return;           // süre bittiyse hediye geri açmaz
+  timerSet(left + sec * 1000);
+  if (sec > 0) state.timer.addedSec += sec;
+  saveState();
+  broadcast({ type: 'timerAdd', sec, user });
+}
+setInterval(() => {                           // süre bitince durdur
+  const t = state.timer;
+  if (t.running && t.endsAt <= Date.now()) {
+    t.running = false; t.remainingMs = 0; saveState();
+    broadcast({ type: 'timerEnd' }); pushState();
+  }
+}, 500);
+
 function snapshot() {
   const top = Object.values(state.leaders).sort((a, b) => b.coins - a.coins).slice(0, 3);
   return {
@@ -88,6 +123,10 @@ function snapshot() {
     status,
     username: config.username,
     tlPerCoin: config.tlPerCoin,
+    timer: {
+      enabled: config.timerEnabled, title: config.timerTitle, secPerCoin: config.timerSecPerCoin,
+      running: state.timer.running, remainingMs: timerRemaining(), addedSec: state.timer.addedSec, serverNow: Date.now(),
+    },
     ui: {
       theme: config.theme,
       soundEnabled: config.soundEnabled, soundVolume: config.soundVolume,
@@ -150,6 +189,7 @@ function handleGift({ user, giftName, giftImg, diamonds, giftType, repeatCount, 
     l.name = u.name; l.avatar = u.avatar || l.avatar; l.coins += coins;
     state.leaders[u.id] = l;
     giftTimes.push(Date.now());
+    timerAddSeconds(coins * config.timerSecPerCoin, u);
     saveState();
   }
   // VIP: hediyenin toplam değeri eşiği geçince (komboda bir kez)
@@ -268,6 +308,14 @@ app.post('/api/config', (req, res) => {
   if (typeof b.username === 'string') config.username = b.username.replace(/^@/, '').replace(/.*tiktok\.com\/@?/, '').replace(/\/live.*/, '').trim();
   if (b.tlPerCoin !== undefined && !isNaN(+b.tlPerCoin)) config.tlPerCoin = +b.tlPerCoin;
   if (Array.isArray(b.levels)) config.levels = b.levels.map(Number).filter((n) => n > 0).sort((a, c) => a - c);
+  const oldStart = config.timerStartMinutes;
+  if (b.timerStartMinutes !== undefined && +b.timerStartMinutes > 0) config.timerStartMinutes = Math.min(60 * 24 * 7, +b.timerStartMinutes);
+  if (b.timerSecPerCoin !== undefined && !isNaN(+b.timerSecPerCoin)) config.timerSecPerCoin = Math.max(0, +b.timerSecPerCoin);
+  if (typeof b.timerTitle === 'string') config.timerTitle = b.timerTitle.slice(0, 40);
+  if (typeof b.timerEnabled === 'boolean') config.timerEnabled = b.timerEnabled;
+  // Sayaç hiç başlatılmadıysa yeni başlangıç süresini hemen uygula
+  const t = state.timer;
+  if (!t.running && t.addedSec === 0 && t.remainingMs === oldStart * 60000) t.remainingMs = config.timerStartMinutes * 60000;
   for (const k of ['soundVolume', 'vipMinCoins', 'vipDurationSec']) if (b[k] !== undefined && !isNaN(+b[k])) config[k] = Math.max(0, +b[k]);
   config.soundVolume = Math.min(100, config.soundVolume);
   if (THEMES.includes(b.theme)) config.theme = b.theme;
@@ -279,8 +327,21 @@ app.post('/api/config', (req, res) => {
 });
 app.post('/api/connect', (_req, res) => { connectTikTok(); res.json({ ok: true }); });
 app.post('/api/disconnect', (_req, res) => { disconnectTikTok(); res.json({ ok: true }); });
+app.post('/api/timer/:action', (req, res) => {
+  const t = state.timer, a = req.params.action;
+  if (a === 'start' && !t.running && timerRemaining() > 0) { t.endsAt = Date.now() + t.remainingMs; t.running = true; }
+  else if (a === 'pause' && t.running) { t.remainingMs = timerRemaining(); t.running = false; }
+  else if (a === 'reset') state.timer = freshTimer();
+  else if (a === 'add') {
+    const sec = Number(req.body?.sec) || 0;
+    if (sec > 0 && timerRemaining() <= 0) timerSet(sec * 1000); // bittiyse elle eklenen süre tekrar açar
+    else timerSet(timerRemaining() + sec * 1000);
+    if (sec > 0) broadcast({ type: 'timerAdd', sec, user: { name: 'Yayıncı' } });
+  }
+  saveState(); pushState(); res.json({ ok: true, remainingMs: timerRemaining() });
+});
 app.post('/api/reset', (_req, res) => {
-  state = { ...EMPTY_STATE, leaders: {} }; giftTimes = []; streaks.clear(); vipFired.clear(); lastGift = null;
+  state = { ...EMPTY_STATE, leaders: {}, timer: freshTimer() }; giftTimes = []; streaks.clear(); vipFired.clear(); lastGift = null;
   saveState(); pushState(); res.json({ ok: true });
 });
 

@@ -24,10 +24,13 @@
   .chk { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 8px; color: var(--ink); font-weight: 500; }
   code { background: var(--bg); padding: 8px 10px; border-radius: 8px; display: block; font-size: 13px; word-break: break-all; margin-top: 6px; }
   .preview { background: repeating-conic-gradient(#dde3ea 0% 25%, #eef2f6 0% 50%) 0 / 20px 20px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; }
-  .preview iframe { width: 100%; aspect-ratio: 600 / 500; border: 0; display: block; }
+  .preview iframe { width: 100%; aspect-ratio: 600 / 680; border: 0; display: block; }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; text-align: center; }
   .stats div { background: var(--bg); border-radius: 9px; padding: 8px 4px; font-size: 12px; color: var(--muted); } .stats b { display: block; font-size: 17px; color: var(--ink); }
   small { color: var(--muted); font-size: 12px; }
+  .big { font-size: 34px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; background: var(--bg); border-radius: 10px; padding: 8px; margin-top: 10px; }
+  .big.run { color: #2b8a3e; } .big.done { color: #c92a2a; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
   .th { background: #fff; color: var(--ink); border: 2px solid var(--line); border-radius: 10px; padding: 6px; font-weight: 600; font-size: 12px; text-align: center; cursor: pointer; }
   .th.on { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(45,74,102,.2); }
@@ -56,6 +59,31 @@
       <h2>🎨 Tema</h2>
       <div class="themes" id="themes"></div>
       <small>Tıklayınca hemen uygulanır. Tek bir kaynağı sabitlemek için linkin sonuna <b>?theme=neon</b> gibi ekle.</small>
+    </div>
+
+    <div class="card">
+      <h2>⏳ Geri sayım sayacı</h2>
+      <label class="chk"><input type="checkbox" id="timerEnabled"> Sayacı overlay'de göster</label>
+      <div class="big" id="tPanel">--:--:--</div>
+      <div class="row" style="margin-top:6px">
+        <button id="tStart">▶ Başlat</button><button class="sec" id="tPause">⏸ Durdur</button><button class="danger" id="tReset">↺ Başa al</button>
+      </div>
+      <div class="row">
+        <button class="sec" data-tadd="300">+5 dk</button><button class="sec" data-tadd="1800">+30 dk</button><button class="sec" data-tadd="3600">+1 saat</button>
+        <button class="sec" data-tadd="-300">−5 dk</button><button class="sec" data-tadd="-1800">−30 dk</button>
+      </div>
+      <div class="two">
+        <div><label>Başlangıç: saat</label><input type="number" id="tH" min="0" max="168"></div>
+        <div><label>dakika</label><input type="number" id="tM" min="0" max="59"></div>
+      </div>
+      <label>1 jeton kaç saniye eklesin?</label>
+      <input type="number" id="timerSecPerCoin" min="0" step="1">
+      <small id="tExample"></small>
+      <label>Sayaç başlığı</label>
+      <input type="text" id="timerTitle" maxlength="40">
+      <div class="row"><button id="tSave">Kaydet</button></div>
+      <small>"Başa al" sayacı başlangıç süresine döndürür. Yeni başlangıç süresi "Başa al"a basınca uygulanır.
+      Sadece sayacı ayrı bir kaynak olarak eklemek için: <b>/overlay.html?only=timer</b></small>
     </div>
 
     <div class="card">
@@ -90,7 +118,7 @@
 
     <div class="card">
       <h2>3 · Yayına ekle</h2>
-      <small>TikTok LIVE Studio → Kaynak ekle → <b>Bağlantı / Link</b> (OBS'de <b>Tarayıcı</b> kaynağı). Önerilen boyut 600 × 500.</small>
+      <small>TikTok LIVE Studio → Kaynak ekle → <b>Bağlantı / Link</b> (OBS'de <b>Tarayıcı</b> kaynağı). Önerilen boyut 600 × 500 (sayaç açıksa 600 × 680).</small>
       <code id="url"></code>
       <small>Arka planlı görünüm için sonuna <b>?bg</b> ekle.</small>
       <h2 style="margin-top:16px">Test</h2>
@@ -119,6 +147,10 @@ async function load() {
   for (const k of ['soundVolume', 'vipMinCoins', 'vipDurationSec', 'vipTitle', 'vipText']) $(k).value = c[k];
   rate = c.tlPerCoin; upd();
   currentTheme = c.theme || 'klasik'; drawThemes();
+  $('timerEnabled').checked = c.timerEnabled;
+  $('tH').value = Math.floor(c.timerStartMinutes / 60); $('tM').value = Math.round(c.timerStartMinutes % 60);
+  $('timerSecPerCoin').value = c.timerSecPerCoin; $('timerTitle').value = c.timerTitle;
+  tExample();
 }
 let rate = 0.22;
 const upd = () => {
@@ -152,6 +184,7 @@ function ws() {
     $('status').className = 'status' + (d.status.connected ? ' on' : '');
     $('status').querySelector('span').textContent = d.status.message;
     $('sFollow').textContent = d.followers; $('sShare').textContent = d.shares;
+    if (d.timer) ptm = { ...d.timer, at: performance.now() };
     $('sLike').textContent = Number(d.likes).toLocaleString('tr-TR'); $('sView').textContent = d.viewers;
   };
   s.onclose = () => setTimeout(ws, 2000);
@@ -175,6 +208,36 @@ function drawThemes() {
     await post('/api/config', { theme: currentTheme });
   }));
 }
+// ---------- Sayaç kontrolleri ----------
+const timerCfg = () => ({
+  timerEnabled: $('timerEnabled').checked,
+  timerStartMinutes: (+$('tH').value || 0) * 60 + (+$('tM').value || 0),
+  timerSecPerCoin: +$('timerSecPerCoin').value || 0,
+  timerTitle: $('timerTitle').value,
+});
+function tExample() {
+  const s = +$('timerSecPerCoin').value || 0;
+  const f = (x) => x >= 3600 ? (x / 3600).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' saat' : x >= 60 ? Math.round(x / 60) + ' dk' : x + ' sn';
+  $('tExample').textContent = `Örnek: Gül (1 jeton) = +${f(s)} · Donut (30 jeton) = +${f(s * 30)} · Galaxy (1000 jeton) = +${f(s * 1000)}`;
+}
+$('timerSecPerCoin').oninput = tExample;
+$('tSave').onclick = async () => { await post('/api/config', timerCfg()); load(); };
+$('timerEnabled').onchange = () => post('/api/config', { timerEnabled: $('timerEnabled').checked });
+$('tStart').onclick = async () => { await post('/api/config', timerCfg()); post('/api/timer/start'); };
+$('tPause').onclick = () => post('/api/timer/pause');
+$('tReset').onclick = async () => {
+  if (!confirm('Sayaç başlangıç süresine dönsün mü?')) return;
+  await post('/api/config', timerCfg()); post('/api/timer/reset');
+};
+document.querySelectorAll('[data-tadd]').forEach((b) => (b.onclick = () => post('/api/timer/add', { sec: +b.dataset.tadd })));
+let ptm = null;
+setInterval(() => {
+  if (!ptm) return;
+  const left = Math.max(0, ptm.running ? ptm.remainingMs - (performance.now() - ptm.at) : ptm.remainingMs);
+  const s = Math.ceil(left / 1000), p = (n) => String(n).padStart(2, '0');
+  $('tPanel').textContent = left <= 0 ? 'SÜRE DOLDU' : `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+  $('tPanel').className = 'big' + (left <= 0 ? ' done' : ptm.running ? ' run' : '');
+}, 250);
 load(); ws();
 </script>
 </body>

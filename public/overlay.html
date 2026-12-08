@@ -151,6 +151,39 @@
   .toast .av { width: 3rem; height: 3rem; font-size: 1.2rem; background-color: var(--accent); color: var(--on-accent); border: none; }
   .toast b { font-weight: 800; }
   .toast .t { color: var(--hl); font-weight: 600; }
+  /* Geri sayım sayacı */
+  .timer { position: relative; overflow: hidden; background: var(--accent-bg); color: var(--on-accent); border-radius: 1.6rem;
+           padding: 1.1rem 1.4rem 1.2rem; text-align: center; box-shadow: var(--accent-shadow);
+           animation: tpulse 2.4s ease-in-out infinite; }
+  .timer.off { display: none; }
+  @keyframes tpulse { 50% { box-shadow: var(--accent-shadow), 0 0 1.6rem .2rem var(--tglow, rgba(255,160,60,.55)); } }
+  .timer::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.35) 50%, transparent 65%);
+                  transform: translateX(-110%); pointer-events: none; }
+  .timer.shine::after { animation: shine .9s ease-out; }
+  @keyframes shine { to { transform: translateX(110%); } }
+  .timer .tl { font-weight: 800; font-size: 1.35rem; letter-spacing: .14em; opacity: .92; display: flex; justify-content: center; align-items: center; gap: .6rem; }
+  .timer .tl .st { font-size: 1rem; letter-spacing: .06em; padding: .15rem .6rem; border-radius: 99rem; background: var(--plus-bg); }
+  .timer .clock { font-family: var(--font-num); font-weight: 900; font-size: 6.2rem; line-height: 1.05; letter-spacing: -.01em;
+                  font-variant-numeric: tabular-nums; margin: .25rem 0 .2rem; text-shadow: 0 .2rem 1.2rem rgba(0,0,0,.25), var(--text-glow); }
+  .timer .clock.bump { animation: tbump .5s; }
+  @keyframes tbump { 35% { transform: scale(1.09); color: #fff7c2; } }
+  .timer .rate { font-weight: 700; font-size: 1.3rem; display: inline-flex; align-items: center; gap: .5rem; background: var(--plus-bg);
+                 padding: .4rem 1.1rem; border-radius: 99rem; }
+  .timer.low { --tglow: rgba(255,40,40,.8); background: linear-gradient(135deg, #e03131, #a61e1e); color: #fff; }
+  .timer.low .clock { animation: tblink 1s steps(2) infinite; }
+  @keyframes tblink { 50% { opacity: .55; } }
+  .timer.done { --tglow: rgba(0,0,0,0); background: linear-gradient(135deg, #343a40, #212529); color: #fff; animation: none; }
+  .timer.paused .clock { opacity: .7; }
+  .fly { position: absolute; left: 50%; top: 55%; transform: translate(-50%, 0); pointer-events: none; z-index: 2; white-space: nowrap;
+         font-weight: 900; font-size: 2rem; color: #fff; background: #2fbf71; padding: .35rem 1.1rem; border-radius: 99rem;
+         box-shadow: 0 .3rem 1rem rgba(0,0,0,.3); animation: fly 1.8s cubic-bezier(.2,.8,.3,1) forwards; }
+  .fly small { font-size: 1.2rem; font-weight: 700; opacity: .9; margin-left: .4rem; }
+  @keyframes fly { 0% { opacity: 0; transform: translate(-50%, 1rem) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+                   70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -5.5rem) scale(1); } }
+  body.only-timer .wrap > *:not(.timer) { display: none; }
+  body.no-timer .timer { display: none; }
+  body.only-timer .vip { display: none; }
+
   /* VIP popup */
   .vip { position: fixed; inset: 0; display: grid; place-items: center; padding: 1rem; z-index: 10;
          background: var(--vip-backdrop); backdrop-filter: blur(.5rem); -webkit-backdrop-filter: blur(.5rem);
@@ -199,6 +232,12 @@
   </div>
 
   <div class="toast hide" id="toast"></div>
+
+  <div class="timer off" id="timer">
+    <div class="tl"><span>⏳ <span id="tTitle">YAYIN SAYACI</span></span><span class="st" id="tState"></span></div>
+    <div class="clock" id="tClock">00:00:00</div>
+    <div class="rate" id="tRate">🪙 1 jeton = +10 sn</div>
+  </div>
 </div>
 <div class="vip" id="vip"><div class="confetti" id="confetti"></div><div class="box">
   <div class="emo">🎉</div><br>
@@ -217,6 +256,9 @@ const THEMES = ['klasik', 'gece', 'neon', 'pembe', 'altin', 'orman', 'gunbatimi'
 const fixedTheme = THEMES.includes(params.get('theme')) ? params.get('theme') : null;
 function applyTheme(t) { document.body.dataset.theme = fixedTheme || (THEMES.includes(t) ? t : 'klasik'); }
 applyTheme();
+// ?only=timer -> sadece sayaç (ayrı kaynak olarak eklemek için), ?notimer -> sayaç gizli
+if (params.get('only') === 'timer') document.body.classList.add('only-timer');
+if (params.has('notimer')) document.body.classList.add('no-timer');
 
 const tl = (n, d = 2) => '₺' + Number(n).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const num = (n) => Number(n).toLocaleString('tr-TR');
@@ -261,7 +303,7 @@ function tone(freq, start, dur, type = 'sine', gain = 1) {
   o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
 }
 let lastDing = 0;
-const muted = params.has('mute'); // panel önizlemesi: yayındaki overlay ile çift ses olmasın
+const muted = params.has('mute') || params.get('only') === 'timer'; // panel önizlemesi: yayındaki overlay ile çift ses olmasın
 function playSound(kind, force) {
   if (muted && !force) return;
   if (!ui.soundEnabled || ui.soundVolume <= 0) return;
@@ -314,6 +356,7 @@ function confetti() {
 let lastHype = 0;
 function renderState(s) {
   if (s.ui) { ui = { ...ui, ...s.ui }; applyTheme(ui.theme); }
+  renderTimerState(s.timer);
   $('live').classList.toggle('live', !!s.status?.connected);
   $('coins').textContent = num(s.totalCoins);
   animateAmount(s.tl);
@@ -360,11 +403,57 @@ function nextToast() {
   setTimeout(() => { t.classList.add('hide'); setTimeout(nextToast, 450); }, queue.length > 3 ? 1800 : 3500);
 }
 
+// ---------- Sayaç ----------
+let tm = { enabled: false, running: false, remainingMs: 0, at: performance.now() };
+const pad = (n) => String(n).padStart(2, '0');
+function fmt(ms) {
+  const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, x = s % 60;
+  return (d ? d + 'g ' : '') + `${pad(h)}:${pad(m)}:${pad(x)}`;
+}
+function fmtSec(sec) {
+  if (sec < 60) return `+${num(Math.round(sec))} sn`;
+  const m = Math.floor(sec / 60), x = Math.round(sec % 60);
+  if (m < 60) return `+${m} dk${x ? ' ' + x + ' sn' : ''}`;
+  return `+${Math.floor(m / 60)} sa ${m % 60} dk`;
+}
+function renderTimerState(t) {
+  if (!t) return;
+  tm = { ...t, at: performance.now() };
+  $('timer').classList.toggle('off', !t.enabled);
+  $('tTitle').textContent = t.title || 'YAYIN SAYACI';
+  $('tRate').textContent = `🪙 1 jeton = ${fmtSec(t.secPerCoin).slice(1)}`;
+  tickTimer();
+}
+function tickTimer() {
+  const left = Math.max(0, tm.running ? tm.remainingMs - (performance.now() - tm.at) : tm.remainingMs);
+  const el = $('timer');
+  const done = left <= 0;
+  el.classList.toggle('done', done);
+  el.classList.toggle('low', !done && left < 5 * 60000);
+  el.classList.toggle('paused', !tm.running && !done);
+  $('tClock').textContent = done ? 'SÜRE DOLDU' : fmt(left);
+  $('tState').textContent = done ? '⛔' : tm.running ? '● CANLI' : '⏸ DURDU';
+}
+setInterval(tickTimer, 200);
+let flyN = -1;
+function timerAdd(e) {
+  if (!tm.enabled || e.sec <= 0) return;
+  const box = $('timer');
+  const f = document.createElement('div');
+  f.className = 'fly';
+  f.innerHTML = `${fmtSec(e.sec)}<small>${esc(e.user?.name || '')}</small>`;
+  flyN = (flyN + 1) % 3;
+  f.style.left = [50, 28, 72][flyN] + '%';
+  box.appendChild(f); setTimeout(() => f.remove(), 1900);
+  const c = $('tClock'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+  box.classList.remove('shine'); void box.offsetWidth; box.classList.add('shine');
+}
+
 function handleEvent(e) {
   const handle = e.user?.handle ? '@' + esc(e.user.handle) : esc(e.user?.name);
   if (e.kind === 'gift') {
     renderGift(e);
-    if (e.vip) showVip(e);
+    if (e.vip && !document.body.classList.contains('only-timer')) showVip(e);
     else if (e.newCoins > 0) playSound('hediye');
   }
   else if (e.kind === 'follow') enqueue(`<b>${handle}</b> <span class="t">takip etti, teşekkürler! ✨</span>`, e.user);
@@ -378,6 +467,8 @@ function connect() {
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (d.type === 'state') renderState(d);
+    else if (d.type === 'timerAdd') timerAdd(d);
+    else if (d.type === 'timerEnd') { tm.remainingMs = 0; tm.running = false; tickTimer(); playSound('vip'); }
     else if (d.type === 'testSound') { playSound('hediye', true); setTimeout(() => playSound('vip', true), 700); }
     else handleEvent(d);
   };

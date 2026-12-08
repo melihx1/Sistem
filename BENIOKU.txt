@@ -26,6 +26,15 @@ SES VE VIP POPUP
 - OBS'de sesi duymak için: Tarayıcı kaynağı ayarlarında "Sesi OBS üzerinden kontrol et" seçeneğini işaretle.
 - Paneldeki önizleme sessizdir (yayındaki overlay ile çift ses olmasın diye). Sadece "Ses" test butonu orada da çalar.
 
+GERİ SAYIM SAYACI
+- Panelde "Geri sayım sayacı" kartından aç. Başlangıç süresini (saat + dakika) ve
+  1 jetonun kaç saniye ekleyeceğini ayarla, "Başlat"a bas.
+- Her hediyede jeton x saniye kadar süre eklenir, overlay'de "+X dk" baloncuğu uçar.
+- Son 5 dakikada sayaç kırmızıya döner ve yanıp söner. Süre bitince "SÜRE DOLDU" yazar,
+  bundan sonra gelen hediyeler sayacı tekrar başlatmaz (elle +5 dk vb. ekleyebilirsin).
+- Sadece sayacı ayrı bir kaynak olarak eklemek için: http://localhost:3000/overlay.html?only=timer
+  Ana overlay'de sayacı gizlemek için linke ?notimer ekle.
+
 NOTLAR
 - "1 jeton kaç TL" ayarı tahmini. TikTok yayıncıya jeton başına ~0,005 $ civarı öder;
   kur değiştikçe bu ayarı güncelle (varsayılan 0,22 TL).
