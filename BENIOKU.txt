@@ -1,0 +1,33 @@
+TIKTOK CANLI KAZANÇ OVERLAY
+===========================
+
+KURULUM (bir kere)
+1. https://nodejs.org adresinden Node.js LTS sürümünü indir ve kur.
+2. Bu klasörü bir yere çıkar.
+
+ÇALIŞTIRMA
+- Windows: BASLAT.bat dosyasına çift tıkla.
+  (İlk açılışta gerekli paketleri kendisi kurar, sonra tarayıcıda kontrol panelini açar.)
+- Mac: baslat.command dosyasına çift tıkla.
+- Elle: bu klasörde terminal aç ->  npm install  ->  npm start
+
+KULLANIM
+1. Kontrol panelinde (http://localhost:3000) TikTok kullanıcı adını yaz, "Bağlan"a bas.
+   Yayın henüz açık değilse sorun yok, 15 saniyede bir tekrar dener; yayını açınca kendisi bağlanır.
+2. TikTok LIVE Studio'da: Kaynak ekle -> Bağlantı (Link) -> http://localhost:3000/overlay.html
+   OBS kullanıyorsan: Kaynak ekle -> Tarayıcı -> aynı link. Boyut: 600 x 500.
+   Arka planı şeffaf; düz arka plan istersen linkin sonuna ?bg ekle.
+3. Her yeni yayından önce panelde "Yeni yayın · sıfırla"ya bas.
+
+SES VE VIP POPUP
+- Her hediyede kısa bir "ding" çalar. Belirlediğin jetonun üstündeki hediyede ekranın ortasında
+  VIP kutlaması çıkar (konfeti + fanfar). Hepsi panelde "Ayarlar" altında.
+- Kendi sesini kullanmak için public/sounds klasörüne hediye.mp3 ve/veya vip.mp3 koy.
+- OBS'de sesi duymak için: Tarayıcı kaynağı ayarlarında "Sesi OBS üzerinden kontrol et" seçeneğini işaretle.
+- Paneldeki önizleme sessizdir (yayındaki overlay ile çift ses olmasın diye). Sadece "Ses" test butonu orada da çalar.
+
+NOTLAR
+- "1 jeton kaç TL" ayarı tahmini. TikTok yayıncıya jeton başına ~0,005 $ civarı öder;
+  kur değiştikçe bu ayarı güncelle (varsayılan 0,22 TL).
+- Program açık kaldığı sürece sayar. Kapatıp açarsan toplam kaybolmaz (state.json'da saklanır).
+- Bilgisayarın uyku moduna girmemeli, pencereyi kapatma.

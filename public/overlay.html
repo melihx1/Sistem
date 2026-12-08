@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canlı Kazanç Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #2d4a66; --navy-2: #3b5f80; --ink: #1f2d3d; --muted: #5d7186;
+    --card: #ffffff; --line: #e3e8ee; --bg: #f3f6f9; --orange1: #ff8a3d; --orange2: #f0532d;
+    --teal: #2c6e7f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* Genişliğe göre ölçeklenir: tarayıcı kaynağının boyutunu değiştir, her şey orantılı büyür */
+  html { font-size: calc(100vw / 60); }
+  body { font-family: 'Inter', system-ui, sans-serif; background: transparent; color: var(--ink); overflow: hidden; }
+  body.bg { background: var(--bg); }
+  .wrap { padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .pill { background: var(--card); border: 2px solid var(--line); border-radius: 99rem; padding: .55rem 1.3rem;
+          font-weight: 800; font-size: 1.25rem; display: flex; align-items: center; gap: .6rem; box-shadow: 0 .2rem .6rem rgba(0,0,0,.06); }
+  .dot { width: .7rem; height: .7rem; border-radius: 50%; background: #9aa8b5; }
+  .live .dot { background: #2fbf71; animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: .35 } }
+  .hype { background: linear-gradient(180deg, var(--orange1), var(--orange2)); color: #fff; border: none;
+          font-size: 1.45rem; letter-spacing: .04em; transition: transform .25s, opacity .4s; }
+  .hype.off { opacity: 0; transform: scale(.7); }
+  .hype.bump { animation: bump .45s; }
+  @keyframes bump { 40% { transform: scale(1.18) } }
+  .coins { font-weight: 600; }
+
+  .main { background: var(--card); border: 2px solid var(--line); border-radius: 1.6rem; padding: 1.6rem 2rem 1.5rem; text-align: center;
+          box-shadow: 0 .3rem 1rem rgba(0,0,0,.07); }
+  .q { font-weight: 800; font-size: 1.35rem; letter-spacing: .12em; color: var(--navy); }
+  .amount { font-weight: 900; font-size: 6.4rem; letter-spacing: -.03em; line-height: 1.1; margin: .4rem 0 .8rem; font-variant-numeric: tabular-nums; }
+  .amount.flash { animation: flash .6s; }
+  @keyframes flash { 30% { color: #2fa36b; transform: scale(1.04) } }
+  .goal { display: flex; justify-content: space-between; font-weight: 700; font-size: 1.3rem; color: var(--ink); margin-bottom: .6rem; }
+  .goal .pct { color: var(--teal); }
+  .bar { height: .95rem; background: #e6eaee; border-radius: 99rem; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--navy), #4b7b8f); border-radius: 99rem; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+
+  .lhead { display: flex; justify-content: space-between; align-items: center; padding: 0 .3rem; }
+  .lhead b { font-weight: 800; font-size: 1.45rem; letter-spacing: .08em; color: var(--navy); }
+  .lhead span { font-weight: 700; color: var(--teal); font-size: 1.2rem; }
+  .leaders { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; }
+  .lc { background: var(--card); border: 2px solid var(--line); border-radius: 1.1rem; padding: .9rem .6rem; text-align: center; min-height: 8.4rem;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; transition: background .4s; }
+  .lc.first { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .lc .medal { font-size: 2.2rem; line-height: 1; }
+  .lc .n { font-weight: 800; font-size: 1.5rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lc .c { font-weight: 600; font-size: 1.25rem; color: var(--teal); }
+  .lc.first .c { color: #dfe8f0; }
+  .lc.empty { opacity: .55; }
+
+  .last { background: var(--navy); color: #fff; border-radius: 1.3rem; padding: 1rem 1.4rem; display: flex; align-items: center; gap: 1.1rem;
+          min-height: 6.4rem; box-shadow: 0 .3rem 1rem rgba(45,74,102,.25); }
+  .last.pop { animation: pop .5s; }
+  @keyframes pop { 0% { transform: translateY(.6rem); opacity: .3 } 100% { transform: none; opacity: 1 } }
+  .av { width: 4.4rem; height: 4.4rem; flex: none; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: var(--navy-2) center/cover;
+        display: grid; place-items: center; font-weight: 800; font-size: 1.6rem; }
+  .last .txt { flex: 1; min-width: 0; text-align: left; }
+  .last .who { font-weight: 800; font-size: 1.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .last .what { font-size: 1.3rem; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: .4rem; }
+  .last .what img { height: 1.7rem; }
+  .last .plus { background: rgba(255,255,255,.14); border-radius: .8rem; padding: .55rem 1rem; font-weight: 800; font-size: 1.6rem; white-space: nowrap; }
+
+  .toast { background: var(--card); border: 2px solid var(--line); border-radius: 1.3rem; padding: .8rem 1.2rem; display: flex; align-items: center; justify-content: center; gap: .8rem;
+           font-size: 1.45rem; min-height: 4.6rem; transition: opacity .4s, transform .4s; }
+  .toast.hide { opacity: 0; transform: translateY(.5rem); }
+  .toast .av { width: 3rem; height: 3rem; font-size: 1.2rem; background-color: var(--navy); color: #fff; border: none; }
+  .toast b { font-weight: 800; }
+  .toast .t { color: var(--teal); font-weight: 600; }
+  /* VIP popup */
+  .vip { position: fixed; inset: 0; display: grid; place-items: center; padding: 1rem; z-index: 10;
+         background: rgba(200,212,224,.55); backdrop-filter: blur(.5rem); -webkit-backdrop-filter: blur(.5rem);
+         opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .vip.show { opacity: 1; }
+  .vip .box { width: 100%; background: #fff; border: .2rem solid var(--navy); border-radius: 1.8rem; padding: 1.8rem 1.6rem 2rem; text-align: center;
+              box-shadow: 0 1rem 3rem rgba(31,45,61,.25); transform: scale(.75); transition: transform .45s cubic-bezier(.2,1.6,.4,1); }
+  .vip.show .box { transform: scale(1); }
+  .vip .emo { font-size: 6rem; line-height: 1; display: inline-block; }
+  .vip.show .emo { animation: wiggle .9s .2s; }
+  @keyframes wiggle { 20% { transform: rotate(-14deg) scale(1.15) } 45% { transform: rotate(10deg) } 70% { transform: rotate(-5deg) } }
+  .vip .badge { display: inline-block; background: var(--navy); color: #fff; font-weight: 800; font-size: 1.6rem; letter-spacing: .06em;
+                border-radius: 99rem; padding: .5rem 1.6rem; margin: 1rem 0 .7rem; }
+  .vip .who { font-weight: 900; font-size: 3.6rem; letter-spacing: -.02em; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vip .msg { font-weight: 700; font-size: 1.55rem; color: var(--navy); margin-top: .5rem; }
+  .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .vip .box { position: relative; z-index: 1; }
+  .confetti i { position: absolute; top: -2rem; width: .7rem; height: 1.1rem; border-radius: .15rem; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(120vh) rotate(720deg); } }
+  .conn { position: fixed; bottom: .5rem; right: .8rem; font-size: .9rem; color: var(--muted); background: #fff; padding: .2rem .6rem; border-radius: .5rem; display: none; }
+  .conn.show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="pill" id="live"><span class="dot"></span>CANLI KAZANÇ</div>
+    <div class="pill hype off" id="hype">🔥 HYPE x <span id="hypeN">0</span></div>
+    <div class="pill coins"><span id="coins">0</span> jeton</div>
+  </div>
+
+  <div class="main">
+    <div class="q">BU YAYINDAN NE KADAR KAZANDIM?</div>
+    <div class="amount" id="amount">₺0,00</div>
+    <div class="goal"><span>🎯 Seviye <span id="lvl">1</span> Hedef: <span id="target">₺0</span></span><span class="pct">%<span id="pct">0</span></span></div>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+
+  <div class="lhead"><b>👑 YAYININ LİDERLERİ</b><span>Top 3</span></div>
+  <div class="leaders" id="leaders"></div>
+
+  <div class="last" id="last">
+    <div class="av" id="lastAv">🎁</div>
+    <div class="txt"><div class="who" id="lastWho">Hediye bekleniyor…</div><div class="what" id="lastWhat">İlk hediyeyi kim atacak?</div></div>
+    <div class="plus" id="lastPlus">+₺0,00</div>
+  </div>
+
+  <div class="toast hide" id="toast"></div>
+</div>
+<div class="vip" id="vip"><div class="confetti" id="confetti"></div><div class="box">
+  <div class="emo">🎉</div><br>
+  <div class="badge" id="vipBadge"></div>
+  <div class="who" id="vipWho"></div>
+  <div class="msg" id="vipMsg"></div>
+</div></div>
+<div class="conn" id="conn">sunucuya bağlanılıyor…</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+if (params.has('bg')) document.body.classList.add('bg');
+
+const tl = (n, d = 2) => '₺' + Number(n).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const num = (n) => Number(n).toLocaleString('tr-TR');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const initial = (name) => (String(name || '?').replace(/[^\p{L}\p{N}]/gu, '')[0] || '•').toUpperCase();
+function setAv(el, user) {
+  if (user?.avatar) { el.style.backgroundImage = `url("${user.avatar}")`; el.textContent = ''; }
+  else { el.style.backgroundImage = ''; el.textContent = initial(user?.name); }
+}
+
+// Sayaç animasyonu
+let shownTl = 0, animFrom = 0, animTo = 0, animStart = 0;
+function animateAmount(to) {
+  if (Math.abs(to - animTo) < 0.001) return;
+  if (to > animTo) { $('amount').classList.remove('flash'); void $('amount').offsetWidth; $('amount').classList.add('flash'); }
+  animFrom = shownTl; animTo = to; animStart = performance.now();
+  requestAnimationFrame(step);
+}
+function step(now) {
+  const p = Math.min(1, (now - animStart) / 900);
+  shownTl = animFrom + (animTo - animFrom) * (1 - Math.pow(1 - p, 3));
+  $('amount').textContent = tl(shownTl);
+  if (p < 1) requestAnimationFrame(step);
+}
+
+// ---------- Ses ----------
+// public/sounds/hediye.mp3 ve vip.mp3 varsa onlar çalar, yoksa yerleşik ses üretilir.
+let ui = { soundEnabled: true, soundVolume: 70, vipEnabled: true, vipDurationSec: 5, vipTitle: 'VIP DESTEKÇİ', vipText: 'ile yayını ateşledi!' };
+let actx = null;
+const customSounds = {};
+fetch('/api/sounds').then((r) => r.json()).then((list) => list.forEach((name) => {
+  const a = new Audio(`/sounds/${name}.mp3`);
+  a.addEventListener('canplaythrough', () => (customSounds[name] = a), { once: true });
+  a.load();
+})).catch(() => {});
+function tone(freq, start, dur, type = 'sine', gain = 1) {
+  const t = actx.currentTime + start;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  const v = (ui.soundVolume / 100) * 0.35 * gain;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+let lastDing = 0;
+const muted = params.has('mute'); // panel önizlemesi: yayındaki overlay ile çift ses olmasın
+function playSound(kind, force) {
+  if (muted && !force) return;
+  if (!ui.soundEnabled || ui.soundVolume <= 0) return;
+  if (kind === 'hediye' && performance.now() - lastDing < 140) return; // kombo spamını kıs
+  lastDing = performance.now();
+  const custom = customSounds[kind];
+  if (custom) { const a = custom.cloneNode(); a.volume = ui.soundVolume / 100; a.play().catch(() => {}); return; }
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    if (kind === 'vip') { // kısa fanfar
+      [[523, 0], [659, .12], [784, .24], [1047, .36]].forEach(([f, s]) => tone(f, s, .35, 'triangle'));
+      tone(1047, .5, .9, 'triangle', .9); tone(1319, .5, .9, 'sine', .5); tone(1568, .62, .8, 'sine', .35);
+    } else { // jeton "ding"
+      tone(1319, 0, .18, 'triangle'); tone(1760, .07, .35, 'sine', .8);
+    }
+  } catch {}
+}
+
+// ---------- VIP popup ----------
+const vipQueue = []; let vipBusy = false;
+function showVip(e) { vipQueue.push(e); if (!vipBusy) nextVip(); }
+function nextVip() {
+  const e = vipQueue.shift();
+  if (!e) { vipBusy = false; return; }
+  vipBusy = true;
+  $('vipBadge').textContent = `${ui.vipTitle} · +${tl(e.tl)}`;
+  $('vipWho').textContent = e.user.handle ? '@' + e.user.handle : e.user.name;
+  $('vipMsg').textContent = `${e.giftName} x${e.count} (+${num(e.coins)} jeton) ${ui.vipText}`;
+  $('vip').classList.add('show');
+  confetti();
+  playSound('vip');
+  const ms = Math.max(1.5, ui.vipDurationSec) * 1000 / (vipQueue.length > 2 ? 2 : 1);
+  setTimeout(() => { $('vip').classList.remove('show'); setTimeout(nextVip, 500); }, ms);
+}
+function confetti() {
+  const box = $('confetti'), colors = ['#ff8a3d', '#f0532d', '#2d4a66', '#4b7b8f', '#ffd166', '#a78bfa', '#2fbf71'];
+  for (let i = 0; i < 70; i++) {
+    const c = document.createElement('i');
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 1.6 + Math.random() * 1.6 + 's';
+    c.style.animationDelay = Math.random() * .5 + 's';
+    c.style.transform = `rotate(${Math.random() * 360}deg)`;
+    box.appendChild(c);
+    setTimeout(() => c.remove(), 4000);
+  }
+}
+
+let lastHype = 0;
+function renderState(s) {
+  if (s.ui) ui = { ...ui, ...s.ui };
+  $('live').classList.toggle('live', !!s.status?.connected);
+  $('coins').textContent = num(s.totalCoins);
+  animateAmount(s.tl);
+  $('lvl').textContent = s.level;
+  $('target').textContent = tl(s.target, 0);
+  $('pct').textContent = s.percent;
+  $('bar').style.width = s.percent + '%';
+
+  const h = $('hype');
+  h.classList.toggle('off', s.hype < 2);
+  if (s.hype > lastHype && s.hype >= 2) { h.classList.remove('bump'); void h.offsetWidth; h.classList.add('bump'); }
+  $('hypeN').textContent = s.hype; lastHype = s.hype;
+
+  const medals = ['🥇', '🥈', '🥉'];
+  $('leaders').innerHTML = [0, 1, 2].map((i) => {
+    const l = s.top[i];
+    return `<div class="lc ${i === 0 ? 'first' : ''} ${l ? '' : 'empty'}">
+      <div class="medal">${medals[i]}</div>
+      <div class="n">${l ? esc(l.name) : '—'}</div>
+      <div class="c">${l ? num(l.coins) + ' jeton' : 'boş'}</div></div>`;
+  }).join('');
+}
+
+function renderGift(e) {
+  setAv($('lastAv'), e.user);
+  $('lastWho').textContent = e.user.name;
+  const img = e.giftImg ? `<img src="${esc(e.giftImg)}" alt="">` : '';
+  $('lastWhat').innerHTML = `${img}${esc(e.giftName)} x${e.count}${e.combo ? ' (Kombo)' : ''} (+${num(e.coins)} jeton)`;
+  $('lastPlus').textContent = '+' + tl(e.tl);
+  const box = $('last'); box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop');
+}
+
+// Takip / paylaşım bildirimleri sırayla gösterilir
+const queue = []; let showing = false;
+function enqueue(html, user) { queue.push({ html, user }); if (queue.length > 20) queue.shift(); if (!showing) nextToast(); }
+function nextToast() {
+  const t = $('toast');
+  const item = queue.shift();
+  if (!item) { showing = false; t.classList.add('hide'); return; }
+  showing = true;
+  t.innerHTML = `<div class="av"></div><span>${item.html}</span>`;
+  setAv(t.querySelector('.av'), item.user);
+  t.classList.remove('hide');
+  setTimeout(() => { t.classList.add('hide'); setTimeout(nextToast, 450); }, queue.length > 3 ? 1800 : 3500);
+}
+
+function handleEvent(e) {
+  const handle = e.user?.handle ? '@' + esc(e.user.handle) : esc(e.user?.name);
+  if (e.kind === 'gift') {
+    renderGift(e);
+    if (e.vip) showVip(e);
+    else if (e.newCoins > 0) playSound('hediye');
+  }
+  else if (e.kind === 'follow') enqueue(`<b>${handle}</b> <span class="t">takip etti, teşekkürler! ✨</span>`, e.user);
+  else if (e.kind === 'share') enqueue(`<b>${handle}</b> <span class="t">yayını paylaştı! 🔁</span>`, e.user);
+  else if (e.kind === 'join') enqueue(`<b>${handle}</b> <span class="t">yayına katıldı 👋</span>`, e.user);
+}
+
+function connect() {
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  ws.onopen = () => $('conn').classList.remove('show');
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.type === 'state') renderState(d);
+    else if (d.type === 'testSound') { playSound('hediye', true); setTimeout(() => playSound('vip', true), 700); }
+    else handleEvent(d);
+  };
+  ws.onclose = () => { $('conn').classList.add('show'); setTimeout(connect, 2000); };
+}
+connect();
+</script>
+</body>
+</html>

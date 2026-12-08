@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overlay Kontrol Paneli</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#2d4a66; --line:#e3e8ee; --bg:#f3f6f9; --ink:#1f2d3d; --muted:#5d7186; }
+  * { box-sizing: border-box; }
+  body { font-family: Inter, system-ui, sans-serif; background: var(--bg); color: var(--ink); margin: 0; padding: 24px 16px; }
+  .grid { max-width: 1150px; margin: 0 auto; display: grid; grid-template-columns: 400px 1fr; gap: 24px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  h1 { font-size: 22px; margin: 0 0 4px; } p.sub { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; color: var(--navy); }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; color: var(--muted); }
+  input[type=text], input[type=number] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 15px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button { font: inherit; font-weight: 700; font-size: 14px; border: none; border-radius: 9px; padding: 10px 14px; cursor: pointer; background: var(--navy); color: #fff; }
+  button.sec { background: #e8eef4; color: var(--navy); } button.danger { background: #fde8e6; color: #b3261e; }
+  .status { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; padding: 10px 12px; background: var(--bg); border-radius: 9px; margin-top: 12px; }
+  .status i { width: 10px; height: 10px; border-radius: 50%; background: #c0392b; flex: none; } .status.on i { background: #2fbf71; }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 8px; color: var(--ink); font-weight: 500; }
+  code { background: var(--bg); padding: 8px 10px; border-radius: 8px; display: block; font-size: 13px; word-break: break-all; margin-top: 6px; }
+  .preview { background: repeating-conic-gradient(#dde3ea 0% 25%, #eef2f6 0% 50%) 0 / 20px 20px; border-radius: 14px; border: 1px solid var(--line); overflow: hidden; }
+  .preview iframe { width: 100%; aspect-ratio: 600 / 500; border: 0; display: block; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; text-align: center; }
+  .stats div { background: var(--bg); border-radius: 9px; padding: 8px 4px; font-size: 12px; color: var(--muted); } .stats b { display: block; font-size: 17px; color: var(--ink); }
+  small { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div>
+    <h1>Canlı Kazanç Overlay</h1>
+    <p class="sub">TikTok yayınına bağlan, hediyeler ve takipler overlay'de anlık görünsün.</p>
+
+    <div class="card">
+      <h2>1 · Yayına bağlan</h2>
+      <label>TikTok kullanıcı adı</label>
+      <input type="text" id="username" placeholder="@kullaniciadi">
+      <div class="row"><button id="connect">Bağlan</button><button class="sec" id="disconnect">Bağlantıyı kes</button></div>
+      <div class="status" id="status"><i></i><span>…</span></div>
+      <div class="stats">
+        <div><b id="sFollow">0</b>takip</div><div><b id="sShare">0</b>paylaşım</div><div><b id="sLike">0</b>beğeni</div><div><b id="sView">0</b>izleyici</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Ayarlar</h2>
+      <label>1 jeton kaç TL? <small>(eline geçen tahmini tutar)</small></label>
+      <input type="number" id="rate" step="0.01" min="0">
+      <label>Seviye hedefleri (TL, virgülle)</label>
+      <input type="text" id="levels">
+      <label>HYPE süresi (sn) <small>— bu sürede gelen hediye sayısı = HYPE çarpanı</small></label>
+      <input type="number" id="hypeWin" min="5">
+      <label class="chk"><input type="checkbox" id="showShares"> Paylaşımları göster</label>
+      <label class="chk"><input type="checkbox" id="showJoins"> Yayına katılanları göster <small>(kalabalık yayında çok olur)</small></label>
+      <label class="chk"><input type="checkbox" id="autoReconnect"> Bağlantı koparsa / yayın kapalıysa otomatik tekrar dene</label>
+      <h2 style="margin-top:18px">🔊 Ses</h2>
+      <label class="chk"><input type="checkbox" id="soundEnabled"> Hediye gelince ses çal</label>
+      <label>Ses seviyesi: <b id="volVal"></b></label>
+      <input type="range" id="soundVolume" min="0" max="100" style="width:100%">
+      <small>Kendi sesini kullanmak için <b>public/sounds</b> klasörüne <b>hediye.mp3</b> ve/veya <b>vip.mp3</b> koy.</small>
+
+      <h2 style="margin-top:18px">🎉 VIP popup (büyük hediye)</h2>
+      <label class="chk"><input type="checkbox" id="vipEnabled"> Büyük hediyede ekranın ortasında kutlama göster</label>
+      <label>En az kaç jetonluk hediyede? <small>(≈ <span id="vipTl"></span>)</small></label>
+      <input type="number" id="vipMinCoins" min="1">
+      <label>Ekranda kalma süresi (sn)</label>
+      <input type="number" id="vipDurationSec" min="1" max="30">
+      <label>Rozet yazısı</label>
+      <input type="text" id="vipTitle" maxlength="60">
+      <label>Alt yazı <small>(hediye adından sonra gelir)</small></label>
+      <input type="text" id="vipText" maxlength="60">
+      <div class="row"><button id="save">Kaydet</button><button class="danger" id="reset">Yeni yayın · sıfırla</button></div>
+    </div>
+
+    <div class="card">
+      <h2>3 · Yayına ekle</h2>
+      <small>TikTok LIVE Studio → Kaynak ekle → <b>Bağlantı / Link</b> (OBS'de <b>Tarayıcı</b> kaynağı). Önerilen boyut 600 × 500.</small>
+      <code id="url"></code>
+      <small>Arka planlı görünüm için sonuna <b>?bg</b> ekle.</small>
+      <h2 style="margin-top:16px">Test</h2>
+      <div class="row" style="margin-top:0"><button class="sec" data-demo="gift">🎁 Hediye</button><button class="sec" data-demo="follow">➕ Takip</button><button class="sec" data-demo="share">🔁 Paylaşım</button><button class="sec" data-demo="vip">🎉 VIP</button><button class="sec" data-demo="sound">🔊 Ses</button></div>
+      <small>Test hediyeleri de toplama eklenir; yayından önce “sıfırla”ya bas.</small>
+    </div>
+  </div>
+
+  <div>
+    <div class="preview"><iframe src="/overlay.html?mute" title="Önizleme"></iframe></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const post = (u, body) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }).then((r) => r.json());
+$('url').textContent = location.origin + '/overlay.html';
+
+async function load() {
+  const c = await fetch('/api/config').then((r) => r.json());
+  $('username').value = c.username ? '@' + c.username : '';
+  $('rate').value = c.tlPerCoin;
+  $('levels').value = c.levels.join(', ');
+  $('hypeWin').value = c.hypeWindowSec;
+  for (const k of ['showShares', 'showJoins', 'autoReconnect', 'soundEnabled', 'vipEnabled']) $(k).checked = c[k];
+  for (const k of ['soundVolume', 'vipMinCoins', 'vipDurationSec', 'vipTitle', 'vipText']) $(k).value = c[k];
+  rate = c.tlPerCoin; upd();
+}
+let rate = 0.22;
+const upd = () => {
+  $('volVal').textContent = '%' + $('soundVolume').value;
+  $('vipTl').textContent = '₺' + ((+$('vipMinCoins').value || 0) * rate).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+$('soundVolume').oninput = upd; $('vipMinCoins').oninput = upd;
+// Ses seviyesi / açma-kapama anında kaydedilsin
+$('soundVolume').onchange = () => post('/api/config', { soundVolume: +$('soundVolume').value });
+$('soundEnabled').onchange = () => post('/api/config', { soundEnabled: $('soundEnabled').checked });
+const collect = () => ({
+  username: $('username').value,
+  tlPerCoin: parseFloat(String($('rate').value).replace(',', '.')),
+  levels: $('levels').value.split(/[,;\s]+/).map((x) => parseFloat(x.replace(/\./g, ''))).filter((x) => x > 0),
+  hypeWindowSec: +$('hypeWin').value,
+  showShares: $('showShares').checked, showJoins: $('showJoins').checked, autoReconnect: $('autoReconnect').checked,
+  soundEnabled: $('soundEnabled').checked, soundVolume: +$('soundVolume').value,
+  vipEnabled: $('vipEnabled').checked, vipMinCoins: +$('vipMinCoins').value, vipDurationSec: +$('vipDurationSec').value,
+  vipTitle: $('vipTitle').value, vipText: $('vipText').value,
+});
+$('save').onclick = async () => { await post('/api/config', collect()); load(); };
+$('connect').onclick = async () => { await post('/api/config', collect()); await post('/api/connect'); load(); };
+$('disconnect').onclick = () => post('/api/disconnect');
+$('reset').onclick = () => confirm('Toplam kazanç ve liderler sıfırlansın mı?') && post('/api/reset');
+document.querySelectorAll('[data-demo]').forEach((b) => (b.onclick = () => post('/api/demo/' + b.dataset.demo)));
+
+function ws() {
+  const s = new WebSocket('ws://' + location.host);
+  s.onmessage = (m) => {
+    const d = JSON.parse(m.data); if (d.type !== 'state') return;
+    $('status').className = 'status' + (d.status.connected ? ' on' : '');
+    $('status').querySelector('span').textContent = d.status.message;
+    $('sFollow').textContent = d.followers; $('sShare').textContent = d.shares;
+    $('sLike').textContent = Number(d.likes).toLocaleString('tr-TR'); $('sView').textContent = d.viewers;
+  };
+  s.onclose = () => setTimeout(ws, 2000);
+}
+load(); ws();
+</script>
+</body>
+</html>
