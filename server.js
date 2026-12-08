@@ -22,6 +22,7 @@ const DEFAULT_CONFIG = {
   showShares: true,
   showJoins: false,
   autoReconnect: true,
+  theme: 'klasik',                 // klasik, gece, neon, pembe, altin, orman, gunbatimi, okyanus
   // Ses
   soundEnabled: true,
   soundVolume: 70,                 // 0-100
@@ -33,6 +34,7 @@ const DEFAULT_CONFIG = {
   vipText: 'ile yayını ateşledi!',
 };
 
+const THEMES = ['klasik', 'gece', 'neon', 'pembe', 'altin', 'orman', 'gunbatimi', 'okyanus'];
 const readJson = (file, fallback) => {
   try { return { ...fallback, ...JSON.parse(fs.readFileSync(file, 'utf8')) }; }
   catch { return { ...fallback }; }
@@ -87,6 +89,7 @@ function snapshot() {
     username: config.username,
     tlPerCoin: config.tlPerCoin,
     ui: {
+      theme: config.theme,
       soundEnabled: config.soundEnabled, soundVolume: config.soundVolume,
       vipEnabled: config.vipEnabled, vipMinCoins: config.vipMinCoins, vipDurationSec: config.vipDurationSec,
       vipTitle: config.vipTitle, vipText: config.vipText,
@@ -267,6 +270,7 @@ app.post('/api/config', (req, res) => {
   if (Array.isArray(b.levels)) config.levels = b.levels.map(Number).filter((n) => n > 0).sort((a, c) => a - c);
   for (const k of ['soundVolume', 'vipMinCoins', 'vipDurationSec']) if (b[k] !== undefined && !isNaN(+b[k])) config[k] = Math.max(0, +b[k]);
   config.soundVolume = Math.min(100, config.soundVolume);
+  if (THEMES.includes(b.theme)) config.theme = b.theme;
   for (const k of ['vipTitle', 'vipText']) if (typeof b[k] === 'string') config[k] = b[k].slice(0, 60);
   for (const k of ['showShares', 'showJoins', 'autoReconnect', 'soundEnabled', 'vipEnabled']) if (typeof b[k] === 'boolean') config[k] = b[k];
   if (b.hypeWindowSec) config.hypeWindowSec = Math.max(5, +b.hypeWindowSec);

@@ -28,6 +28,11 @@
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; text-align: center; }
   .stats div { background: var(--bg); border-radius: 9px; padding: 8px 4px; font-size: 12px; color: var(--muted); } .stats b { display: block; font-size: 17px; color: var(--ink); }
   small { color: var(--muted); font-size: 12px; }
+  .themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .th { background: #fff; color: var(--ink); border: 2px solid var(--line); border-radius: 10px; padding: 6px; font-weight: 600; font-size: 12px; text-align: center; cursor: pointer; }
+  .th.on { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(45,74,102,.2); }
+  .th .sw { height: 34px; border-radius: 7px; margin-bottom: 5px; display: flex; align-items: flex-end; gap: 3px; padding: 5px; }
+  .th .sw i { flex: 1; height: 8px; border-radius: 4px; }
 </style>
 </head>
 <body>
@@ -45,6 +50,12 @@
       <div class="stats">
         <div><b id="sFollow">0</b>takip</div><div><b id="sShare">0</b>paylaşım</div><div><b id="sLike">0</b>beğeni</div><div><b id="sView">0</b>izleyici</div>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>🎨 Tema</h2>
+      <div class="themes" id="themes"></div>
+      <small>Tıklayınca hemen uygulanır. Tek bir kaynağı sabitlemek için linkin sonuna <b>?theme=neon</b> gibi ekle.</small>
     </div>
 
     <div class="card">
@@ -107,6 +118,7 @@ async function load() {
   for (const k of ['showShares', 'showJoins', 'autoReconnect', 'soundEnabled', 'vipEnabled']) $(k).checked = c[k];
   for (const k of ['soundVolume', 'vipMinCoins', 'vipDurationSec', 'vipTitle', 'vipText']) $(k).value = c[k];
   rate = c.tlPerCoin; upd();
+  currentTheme = c.theme || 'klasik'; drawThemes();
 }
 let rate = 0.22;
 const upd = () => {
@@ -143,6 +155,25 @@ function ws() {
     $('sLike').textContent = Number(d.likes).toLocaleString('tr-TR'); $('sView').textContent = d.viewers;
   };
   s.onclose = () => setTimeout(ws, 2000);
+}
+const THEMES = [
+  ['klasik', 'Klasik', '#f3f6f9', '#2d4a66', '#2c6e7f'],
+  ['gece', 'Gece', '#0c121a', '#3d7bd9', '#5ec2d6'],
+  ['neon', 'Neon', '#05050b', '#c026d3', '#22d3ee'],
+  ['pembe', 'Şeker', '#fff0f6', '#e64980', '#b197fc'],
+  ['altin', 'Altın', '#0d0b08', '#c9a24a', '#f1d48a'],
+  ['orman', 'Orman', '#eef6f0', '#2f6b45', '#74b816'],
+  ['gunbatimi', 'Gün Batımı', 'linear-gradient(135deg,#ffe8d6,#fff4ea)', '#8f2d6b', '#f76707'],
+  ['okyanus', 'Okyanus', 'linear-gradient(160deg,#a5d8ff,#e7f5ff)', '#1c7ed6', '#3bc9db'],
+];
+let currentTheme = 'klasik';
+function drawThemes() {
+  $('themes').innerHTML = THEMES.map(([id, name, bg, a, b]) =>
+    `<button class="th ${id === currentTheme ? 'on' : ''}" data-theme="${id}"><div class="sw" style="background:${bg}"><i style="background:${a}"></i><i style="background:${b}"></i></div>${name}</button>`).join('');
+  document.querySelectorAll('.th').forEach((el) => (el.onclick = async () => {
+    currentTheme = el.dataset.theme; drawThemes();
+    await post('/api/config', { theme: currentTheme });
+  }));
 }
 load(); ws();
 </script>
