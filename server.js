@@ -237,7 +237,7 @@ async function connectTikTok() {
   wantConnected = true;
   setStatus(false, `@${config.username} yayınına bağlanılıyor…`);
 
-  const c = new TikTokLiveConnection(config.username, { enableExtendedGiftInfo: true });
+  const c = new TikTokLiveConnection(config.username, { enableExtendedGiftInfo: false }) // true yapma: ücretli (Business) imza ister;
   conn = c;
 
   c.on(WebcastEvent.GIFT, (d) => {
