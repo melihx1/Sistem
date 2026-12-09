@@ -45,6 +45,8 @@ const readJson = (file, fallback) => {
   catch { return { ...fallback }; }
 };
 let config = readJson(CONFIG_FILE, DEFAULT_CONFIG);
+// Bulut sunucusu yeniden başlayınca dosyalar silinebilir: kullanıcı adı ortam değişkeninden de verilebilir
+if (!config.username && process.env.TIKTOK_USERNAME) config.username = process.env.TIKTOK_USERNAME.replace(/^@/, '');
 const saveConfig = () => fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
 
 // ---------- Yayın durumu ----------
@@ -148,6 +150,20 @@ function snapshot() {
 // ---------- Web sunucusu + WebSocket ----------
 const app = express();
 app.use(express.json());
+
+// Bulutta çalışırken panel şifresi: PANEL_PASSWORD ortam değişkeni ayarlıysa
+// kontrol paneli ve ayar API'si şifre ister. Overlay linki herkese açık kalır.
+const PANEL_PASSWORD = process.env.PANEL_PASSWORD || '';
+if (PANEL_PASSWORD) {
+  app.use((req, res, next) => {
+    const open = req.path === '/overlay.html' || req.path.startsWith('/sounds/') || req.path === '/api/sounds';
+    if (open) return next();
+    const [, b64 = ''] = (req.headers.authorization || '').split(' ');
+    const pass = Buffer.from(b64, 'base64').toString().split(':').slice(1).join(':');
+    if (pass === PANEL_PASSWORD) return next();
+    res.set('WWW-Authenticate', 'Basic realm="Panel", charset="UTF-8"').status(401).send('Şifre gerekli');
+  });
+}
 app.use(express.static(path.join(__dirname, 'public')));
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });

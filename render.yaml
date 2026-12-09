@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: tiktok-overlay
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: PANEL_PASSWORD
+        sync: false
+      - key: TIKTOK_USERNAME
+        sync: false

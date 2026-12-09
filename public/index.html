@@ -178,7 +178,7 @@ $('reset').onclick = () => confirm('Toplam kazanç ve liderler sıfırlansın m�
 document.querySelectorAll('[data-demo]').forEach((b) => (b.onclick = () => post('/api/demo/' + b.dataset.demo)));
 
 function ws() {
-  const s = new WebSocket('ws://' + location.host);
+  const s = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
   s.onmessage = (m) => {
     const d = JSON.parse(m.data); if (d.type !== 'state') return;
     $('status').className = 'status' + (d.status.connected ? ' on' : '');
